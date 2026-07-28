@@ -1,0 +1,92 @@
+README: Tremor Detection Using Enveloc Cross-Correlation Script
+Overview
+This script automates the detection of potential tremor events using cross-correlation techniques from the enveloc package. It reads horizontal seismic MiniSEED files from a folder structure (e.g., organized by day), filters and preprocesses the waveforms, constructs envelopes, and performs cross-correlation and bootstrapped location estimation. Results are saved as .txt event lists.
+
+Requirements
+Enveloc install
+Follow Aaron's instructions found here 
+https://enveloc.readthedocs.io/en/latest/index.html
+I also installed jupyter lab to the environment - interactive mode does not work using jupyter lab.
+
+Folder Structure
+The top-level directory (e.g., /KenaiData/EAST/2017_June) should contain subfolders named by date (e.g., 20170601, 20170602, ...). Each subfolder must contain MiniSEED files for horizontal or vertical components (HHE, HHZ). Process only one component at a time.
+
+KenaiData/
+└── EAST/
+    └── 2017_June/
+        ├── 20170601/
+        │   ├── CNP.HHE.mseed
+        │   └── CNP.HHZ.mseed
+        ├── 20170602/
+        │   ├── ...
+        
+        
+How It Works
+Read and Merge Files: For each folder, the script reads all MiniSEED files with HHE or HHZ components and merges them into a single Stream.
+
+Trace Filtering: Keeps only those traces that start and end within ±2 seconds of a reference trace (removes misaligned data).
+*Known issue is when the selected trace isn't the correct size and removes all the correct traces, need to restart and change selected stream*
+*Never got around to fixing this but it means you need to babysit the code sometimes* 
+
+Preprocessing:
+
+Detrends and tapers the signal.
+
+Bandpass filters data between 1.5 and 8.5 Hz. <- can change that if you want but this is what I used
+
+Builds envelopes with a 0.1 Hz lowpass.
+
+Envelope Trimming: Trims 10 seconds from the start and end to avoid edge artifacts.
+
+Cross-Correlation and Location:
+
+Runs XCOR() to cross-correlate the envelopes over a defined grid and rotation (centered near Kenai Peninsula). <- Used a rotate grid for my stuff but can use a regular grid if need be. Refer to enveloc documentation for that
+
+Uses bootstrapping and spatial regridding.
+
+Locates events in 300s windows, stepping every 150s.
+
+Removes solutions with high scatter or invalid locations.
+
+Clustering: Identifies groups of detections consistent in time and space.
+
+Save Results: Outputs a .txt file per folder with the final list of tremor detections.
+
+Output
+Each processed folder will contain a *.txt file (e.g., 20170601.txt) listing all detected events in that day's data.
+
+EXAMPLE OUTPUT FOR EVENT
+location(latitude=59.72528342943068
+longitude=-153.1417279586673
+depth=80.0
+horizontal_scatter=0.0
+vertical_scatter=0.0
+starttime=2016-01-26T10:40:00.008400Z
+endtime=2016-01-26T10:45:00.008400Z
+channels=[('AK.CNP..BHZ', -151.2373, 59.5251), ('AK.BRLK..BHZ', -150.9063, 59.7511), ('TA.O20K..BHZ', -152.624, 60.0815), ('ZE.WHIP..HHZ', -150.632004, 60.965401), ('ZE.HOPE..HHZ', -149.596695, 60.873299), ('TA.Q19K..BHZ', -153.6446, 58.9287), ('ZE.HLC5..HHZ', -154.033401, 60.7407), ('ZE.HLC3..HHZ', -153.276794, 60.6012), ('AK.HOM..BHZ', -151.6515, 59.6572), ('AK.BRSE..BHZ', -150.7414, 59.7417), ('ZE.NSKI..HHZ', -151.277206, 60.662201), ('AK.SLK..BHZ', -150.2231, 60.5117)]
+reduced_displacement=None)
+
+
+Customization
+Filter Settings: Change FREQMIN, FREQMAX, LOWPASS to adjust frequency bands.
+
+Rotation Origin: Modify lat0, lon0, and az for your region of interest.
+
+Cross-Correlation: Adjust window_length, step, dx_min, or bootstrap for tuning performance or resolution.
+
+Client Source: By default, station metadata is fetched from IRIS. You may change to another FDSN provider if needed.
+
+Notes
+Ensure your MiniSEED files are clean and time-synced. Out-of-sync or misaligned traces are automatically excluded. ***Except when it picks a broken trace as mentioned earlier***
+
+The script assumes consistent naming in MiniSEED files.
+
+** Other known issues, I think it fills up memory after a while and causes the script and enveloc to crash, potentially freezing computer as well. Recommend to only run for a month at a time and full reset if possible for next month.
+Again I never bothered to fix this and would just babysit this on NoMachine while I worked on my laptop**
+
+-Eryck Ochoa
+e.ocho036@gmail.com
+
+
+
+

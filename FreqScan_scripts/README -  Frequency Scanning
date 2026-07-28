@@ -1,0 +1,87 @@
+DESCRIPTION
+-----------
+This pipeline downloads waveform data using the IRIS FDSN client, processes the data into low- and high-frequency bands, calculates hourly medians, and visualizes the frequency content ratio (R_LH) over time. The processed results are saved in daily pickle files and optionally combined and visualized with statistical metrics.
+
+DEPENDENCIES
+------------
+This project requires the following Python packages:
+- obspy
+- numpy
+- pandas
+- matplotlib
+- dask
+- pickle
+- glob
+- datetime
+
+USAGE OVERVIEW
+--------------
+
+PART 1: Download and Process Seismic Data
+-----------------------------------------
+Defines a function `get_channel_data()` that:
+- Downloads waveform data for horizontal or vertical channels.
+- Removes instrument response using averaged frequency responses.
+- Filters data into two bands: low (f1) and high (f2).
+- Computes absolute velocities in each band.
+- Returns low- and high-frequency data.
+
+PART 2: Calculate Hourly Medians
+--------------------------------
+The function `get_hourly_medians()`:
+- Loops through a single day in 30-minute increments.
+- Computes hourly medians for both horizontal and vertical channels in low and high bands.
+- Saves results into a daily `.pickle` file in the `complete/` directory.
+- Input parameters include network, station, frequency bounds, and sampling rate.
+
+PART 3: Loop Over Date Range (Full Dataset Processing)
+-------------------------------------------------------
+- Set your desired `network`, `station`, and `time range (t1 to t2)`.
+- Frequency bands (`f1`, `f2`) and sample rate (`sr`) should match your filtering needs.
+- Uses Dask to parallelize daily processing via `loop_days()`.
+- Results are written to `complete/STATION_YYYYMMDD.pickle` files.
+
+PART 4: Combine Daily Pickle Files
+----------------------------------
+- Uses `read_seismic_pickle()` to load all daily files into a single dictionary.
+- Files are sorted by date and combined into arrays of hourly median values.
+- Output is saved as `STATION_hourly_medians_YYYY.pickle`.
+
+PART 5: Plotting Daily R_LH Ratios
+----------------------------------
+- Loads the hourly median pickle files by station prefix.
+- Computes the ratio of low- to high-frequency horizontal energy (R_LH).
+- Calculates the daily mean and ±1 standard deviation.
+- Plots R_LH time series with error bars and overlays the total mean.
+- Saves plots as both PNG and PDF (`frequency_scanning_[STATION].*`).
+
+CUSTOMIZATION
+-------------
+- Change `network`, `station`, and `channels` in Parts 3 and 5 to select different seismic stations.
+- Modify `f1` and `f2` to explore different frequency bands.
+- Edit `folder_path` or output naming conventions as needed.
+- To include other components (e.g., vertical in plotting), additional modification is needed.
+
+NOTES
+-----
+- All timestamps are assumed to be in UTC.
+- Data gaps or failures will print "Did not work!" and return a failure flag.
+- If using a different component code set (e.g., BH instead of HH), modify both `channels` and waveform requests accordingly.
+
+DIRECTORY STRUCTURE
+-------------------
+.
+├── complete/               # Folder where daily .pickle files are saved
+├── frequency_scanning_*.PNG  # Final plots
+├── frequency_scanning_*.pdf  # Same as above in PDF format
+├── KALS_hourly_medians_2024.pickle  # Example combined output file
+└── README.txt              # This file
+
+CONTACT
+-------
+Eryck Ochoa
+e.ocho036@gmail.com
+
+Modified from a script written by Zoe Krauss (Currently at PNSN as of 7/28/2025)
+
+
